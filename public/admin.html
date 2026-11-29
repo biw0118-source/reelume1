@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>แอดมิน · Reelume</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Serif+Thai:wght@500;700&family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14100d;--card:#221b16;--line:#3a2f26;--fg:#efe6d2;--muted:#a39682;--gold:#d9a441;--red:#d0584e;--ok:#8fbf7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Sarabun,system-ui,sans-serif;padding:0 max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:960px;margin:0 auto}
+h1,h2{font-family:'Noto Serif Thai',serif;margin:0}
+header{display:flex;gap:12px;align-items:center;padding:18px 0;flex-wrap:wrap}
+.logo{font-family:'Bebas Neue';font-size:26px;letter-spacing:.12em;color:var(--gold)}
+.sp{flex:1}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px;min-width:0}
+.panel h2{font-size:19px;margin-bottom:10px}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 4px}
+input,textarea{width:100%;background:#120d0a;border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:9px 11px;font:inherit}
+textarea{min-height:84px;resize:vertical}
+.btn{border:1px solid var(--gold);color:var(--gold);background:none;padding:8px 16px;border-radius:6px;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+.btn.gold{background:var(--gold);color:#1a130c;font-weight:700}
+.btn.sm{padding:4px 12px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1;min-width:200px}
+.pill{display:inline-block;border-radius:20px;padding:1px 10px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+.pill.no{color:var(--red);border-color:var(--red)}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:12px;background:#120d0a}
+.stat b{display:block;font-family:'Bebas Neue';font-size:30px;color:var(--gold);line-height:1.1}
+.stat small{color:var(--muted)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:500}
+.item{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px;background:#120d0a}
+.item h3{margin:0 0 4px;font-size:16px;color:var(--gold)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--gold);color:#1a130c;padding:10px 18px;border-radius:8px;max-width:90vw;display:none;z-index:9}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><span class="logo">REELUME</span><span style="color:var(--muted)">หลังบ้านแอดมิน</span><span class="sp"></span><a class="btn sm" href="/">หน้าแรก</a><button class="btn sm" id="out" hidden>ออกจากระบบ</button></header>
+
+<div id="login" class="panel" style="max-width:420px;margin:40px auto">
+  <h2>เข้าสู่ระบบแอดมิน</h2>
+  <label for="pw">รหัสผ่านแอดมิน (ADMIN_PASSWORD ที่ตั้งใน Vercel)</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <p style="margin:14px 0 0"><button class="btn gold" id="go">เข้าสู่ระบบ</button></p>
+  <p class="hint" id="lerr" style="color:var(--red)"></p>
+</div>
+
+<div id="main" hidden>
+  <div class="panel">
+    <h2>สร้างหนังแบบแอดมิน</h2>
+    <p class="hint" style="margin:0 0 10px">สร้างหนังได้เหมือนลูกค้าทุกขั้น แต่ไม่หักเครดิต ระบบบันทึกต้นทุน API ของแต่ละคลิปไว้ด้านล่าง</p>
+    <a class="btn gold" id="mk" href="/app.html">เข้าสตูดิโอ (โหมดแอดมิน)</a>
+  </div>
+
+  <div class="panel">
+    <h2>คีย์ API</h2>
+    <div id="dbw" class="hint" style="color:var(--red)" hidden>ยังไม่ได้เชื่อมฐานข้อมูล จึงบันทึกคีย์จากหน้านี้ไม่ได้ ทำตามคู่มือส่วน D ก่อน (คีย์ใน Vercel ยังใช้งานได้ตามปกติ)</div>
+    <div id="keys"></div>
+    <p class="hint">คีย์ที่บันทึกจากหน้านี้ถูกเข้ารหัสก่อนเก็บ และจะไม่ถูกส่งกลับมาดูอีก แสดงแค่ 4 ตัวท้าย หากใส่ช่องว่างแล้วกดบันทึก = ลบคีย์ที่บันทึกไว้ (ระบบจะกลับไปใช้คีย์ใน Vercel ถ้ามี)</p>
+  </div>
+
+  <div class="panel">
+    <h2>ต้นทุน API ที่ใช้ไป (ประมาณการ)</h2>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:12px"><label style="margin:0">ราคาต่อวินาที (USD, 720p)</label><input id="rate" type="number" step="0.001" min="0.001" style="max-width:130px;flex:0 0 130px"><button class="btn sm" id="rateB">บันทึก</button></div>
+    <p class="hint">ตัวเลขคือความยาวคลิปจริงที่วัดจากไฟล์ คูณราคาต่อวินาทีที่ตั้งไว้ ไม่ใช่ยอดบิลจริงของ Google ต้องเทียบกับบิลที่ Google เองเสมอ ค่าเริ่มต้น 0.10 มาจากเว็บรวบรวมราคาภายนอก ควรตรวจกับหน้าราคาทางการ</p>
+    <div class="tw" style="margin-top:10px"><table><thead><tr><th>เวลา</th><th>ใคร</th><th>ช็อต</th><th>ความละเอียด</th><th>ยาว (วิ)</th><th>ต้นทุน (USD)</th><th>ใช้เวลา (วิ)</th><th>ขนาด (KB)</th></tr></thead><tbody id="rec"></tbody></table></div>
+  </div>
+
+  <div class="panel">
+    <h2>เรื่องตัวอย่างบนหน้าแรก</h2>
+    <p class="hint" style="margin:0 0 10px">ผู้เยี่ยมชมเห็นแบบดูอย่างเดียว ใส่ลิงก์ได้เฉพาะที่ขึ้นต้นด้วย https:// หรือ / (ไฟล์ที่อยู่ในโฟลเดอร์ public/showcase ของเว็บ เช่น /showcase/cafe.mp4)</p>
+    <div id="sc"></div>
+    <div class="row"><button class="btn gold" id="scS">บันทึกเรื่องตัวอย่าง</button><button class="btn" id="scR">กลับเป็นค่าเริ่มต้น</button></div>
+  </div>
+</div>
+</div>
+<div id="msg"></div>
+
+<script>
+var PW='';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function msg(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.h);msg.h=setTimeout(function(){m.style.display='none'},3200)}
+function api(body){
+  return fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-reelume-admin':PW},body:JSON.stringify(body)}).then(function(r){
+    return r.json().catch(function(){return{error:'HTTP '+r.status}}).then(function(j){if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{code:r.status});return j});
+  });
+}
+$('go').onclick=function(){
+  PW=$('pw').value;$('lerr').textContent='';
+  api({action:'login'}).then(function(){try{sessionStorage.setItem('rl_admin',PW)}catch(e){}show()}).catch(function(e){$('lerr').textContent=e.message==='Failed to fetch'?'ต่อเซิร์ฟเวอร์ไม่ได้ (หน้านี้ต้องเปิดจากเว็บที่ติดตั้งบน Vercel)':e.message});
+};
+$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click()});
+$('out').onclick=function(){try{sessionStorage.removeItem('rl_admin')}catch(e){}location.reload()};
+try{var s=sessionStorage.getItem('rl_admin');if(s){PW=s;api({action:'login'}).then(show).catch(function(){PW=''})}}catch(e){}
+
+function show(){$('login').hidden=true;$('main').hidden=false;$('out').hidden=false;load()}
+var ST=null,SHOW=[];
+function load(){
+  api({action:'status'}).then(function(s){ST=s;drawKeys();drawStats();if(s.showcase){SHOW=s.showcase;drawShow()}else fetch('/showcase/default.json').then(function(r){return r.json()}).then(function(d){SHOW=d;drawShow()}).catch(function(){SHOW=[];drawShow()})}).catch(function(e){msg(e.message)});
+}
+var KN={gemini:'Gemini (วิดีโอ/ภาพ)',elevenlabs:'ElevenLabs (เสียงพากย์/ซับ)'};
+function drawKeys(){
+  $('dbw').hidden=ST.db;
+  $('keys').innerHTML=['gemini','elevenlabs'].map(function(n){
+    var k=ST.keys[n];
+    return '<label>'+KN[n]+' <span class="pill '+(k.set?'ok':'no')+'">'+(k.set?'ตั้งแล้ว '+esc(k.last4)+' · มาจาก '+(k.source==='admin'?'หน้านี้':'Vercel'):'ยังไม่ตั้ง')+'</span></label><div class="row"><input type="password" autocomplete="off" data-k="'+n+'" placeholder="วางคีย์ใหม่ที่นี่"><button class="btn sm" data-sv="'+n+'">บันทึก</button>'+(n==='gemini'?'<button class="btn sm" data-ts="gemini">ทดสอบคีย์</button>':'')+'</div>'+(n==='elevenlabs'?'<p class="hint">ElevenLabs: ตอนนี้บันทึกคีย์ไว้ล่วงหน้าได้ ฟังก์ชันพากย์และซับยังไม่ได้เชื่อมต่อ</p>':'');
+  }).join('');
+  document.querySelectorAll('[data-sv]').forEach(function(b){b.onclick=function(){var n=b.dataset.sv,inp=document.querySelector('[data-k="'+n+'"]');api({action:'setkey',name:n,value:inp.value}).then(function(r){inp.value='';msg(r.removed?'ลบคีย์ที่บันทึกไว้แล้ว':'บันทึกแล้ว '+r.last4);load()}).catch(function(e){msg(e.message)})}});
+  document.querySelectorAll('[data-ts]').forEach(function(b){b.onclick=function(){api({action:'testkey',name:'gemini'}).then(function(r){msg(r.ok?'คีย์ใช้ได้ (ตรวจรายชื่อโมเดล ไม่เสียเงิน) · การสร้างวิดีโอยังต้องเปิด Billing':'คีย์ไม่ผ่าน HTTP '+r.status)}).catch(function(e){msg(e.message)})}});
+}
+function usd(n){return '$'+(+n||0).toFixed(2)}
+function drawStats(){
+  var u=ST.usage,by=u.by||{};
+  $('stats').innerHTML='<div class="stat"><b>'+u.count+'</b><small>คลิปที่สร้างทั้งหมด</small></div><div class="stat"><b>'+usd(u.usd)+'</b><small>ต้นทุนรวมโดยประมาณ</small></div><div class="stat"><b>'+usd(by.admin)+'</b><small>จากแอดมิน (ไม่หักเครดิต)</small></div><div class="stat"><b>'+usd(by.member)+'</b><small>จากผู้ใช้ทั่วไป</small></div>';
+  $('rate').value=ST.rate;
+  $('rec').innerHTML=(ST.recent||[]).map(function(r){return'<tr><td>'+esc(new Date(r.t).toLocaleString('th-TH'))+'</td><td>'+esc(r.who)+'</td><td>'+r.shot+'</td><td>'+esc(r.res)+' '+esc(r.ar)+'</td><td>'+r.sec+'</td><td>'+r.usd+'</td><td>'+Math.round(r.ms/1000)+'</td><td>'+r.kb+'</td></tr>'}).join('')||'<tr><td colspan="8" style="color:var(--muted)">ยังไม่มีรายการ'+(ST.db?'':' (ยังไม่ได้เชื่อมฐานข้อมูล)')+'</td></tr>';
+}
+$('rateB').onclick=function(){api({action:'setrate',usd:$('rate').value}).then(function(){msg('บันทึกราคาแล้ว');load()}).catch(function(e){msg(e.message)})};
+
+function drawShow(){
+  $('sc').innerHTML=SHOW.map(function(it,i){
+    return '<div class="item"><h3>เรื่องที่ '+(i+1)+'</h3><div class="grid2"><div><label>ชื่อเรื่อง</label><input data-f="title" data-i="'+i+'" value="'+esc(it.title)+'"></div><div><label>แนว</label><input data-f="genre" data-i="'+i+'" value="'+esc(it.genre)+'"></div></div>'+
+    '<label>เรื่องย่อ</label><input data-f="logline" data-i="'+i+'" value="'+esc(it.logline)+'">'+
+    '<div class="grid2"><div><label>ลิงก์ภาพปก</label><input data-f="cover" data-i="'+i+'" value="'+esc(it.cover)+'"></div><div><label>ลิงก์วิดีโอ (mp4)</label><input data-f="video" data-i="'+i+'" value="'+esc(it.video)+'"></div></div>'+
+    '<label>บท (หนึ่งบรรทัดต่อหนึ่งประโยค)</label><textarea data-f="script" data-i="'+i+'">'+esc((it.script||[]).join('\n'))+'</textarea>'+
+    '<label>สตอรีบอร์ด (หนึ่งบรรทัดต่อหนึ่งช็อต)</label><textarea data-f="shots" data-i="'+i+'">'+esc((it.shots||[]).join('\n'))+'</textarea>'+
+    '<label>ตัวละคร (รูปแบบ ชื่อ: คำอธิบาย หนึ่งบรรทัดต่อหนึ่งตัว)</label><textarea data-f="chars" data-i="'+i+'">'+esc((it.chars||[]).map(function(c){return c.n+': '+c.d}).join('\n'))+'</textarea></div>';
+  }).join('')+(SHOW.length<8?'<p><button class="btn sm" id="scA">+ เพิ่มเรื่อง</button></p>':'');
+  var a=$('scA');if(a)a.onclick=function(){collect();SHOW.push({id:'s'+(SHOW.length+1),title:'',genre:'',logline:'',cover:'',video:'',script:[],shots:[],chars:[]});drawShow()};
+}
+function lines(v){return v.split('\n').map(function(x){return x.trim()}).filter(Boolean)}
+function collect(){
+  document.querySelectorAll('[data-f]').forEach(function(el){
+    var it=SHOW[+el.dataset.i],f=el.dataset.f,v=el.value;
+    if(f==='script'||f==='shots')it[f]=lines(v);
+    else if(f==='chars')it.chars=lines(v).map(function(l){var k=l.indexOf(':');return k<0?{n:l,d:''}:{n:l.slice(0,k).trim(),d:l.slice(k+1).trim()}});
+    else it[f]=v.trim();
+  });
+}
+$('scS').onclick=function(){collect();api({action:'setshowcase',items:SHOW.filter(function(x){return x.title})}).then(function(){msg('บันทึกแล้ว (หน้าแรกอัปเดตภายใน 1 นาที)')}).catch(function(e){msg(e.message)})};
+$('scR').onclick=function(){api({action:'resetshowcase'}).then(function(){msg('กลับเป็นค่าเริ่มต้นแล้ว');load()}).catch(function(e){msg(e.message)})};
+</script>
+</body>
+</html>

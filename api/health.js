@@ -1,4 +1,6 @@
-module.exports = (req, res) => {
+const { dbOn, getKey } = require('./_lib');
+module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.status(200).json({ ok: true, app: 'reelume', ready: !!(process.env.GEMINI_API_KEY && process.env.APP_PASSWORD) });
+  const g = await getKey('gemini');
+  res.status(200).json({ ok: true, app: 'reelume', ready: !!(g.value && (process.env.APP_PASSWORD || process.env.ADMIN_PASSWORD)), db: dbOn() });
 };
