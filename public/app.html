@@ -459,8 +459,8 @@ function sk(s){
 function sketchOf(s){return s.img?'<img alt="" src="'+s.img+'">'+(s.gem&&!s.real?'<span class="mock">'+TB[L].mock+'</span>':''):sk(s)}
 function opts(a,v){return a.map(function(x,i){return'<option value="'+i+'"'+(i===v?' selected':'')+'>'+x+'</option>'}).join('')}
 function renderBoard(){normPrompts();
- var b=TB[L],h='<div class="sb-top"><h2>'+b.head+(shots?' · '+shots.length+' '+b.total:'')+'</h2><button class="btn gold" id="split">'+(shots?b.resplit:b.split)+'</button></div>';
- if(!shots){h+='<div class="sb-empty">'+b.empty+'</div>';$('view').innerHTML=h;$('split').onclick=doSplit;return}
+ var b=TB[L],h='<div class="sb-top"><h2>'+b.head+(shots?' · '+shots.length+' '+b.total:'')+'</h2><button class="btn gold" id="split">'+(shots?b.resplit:b.split)+'</button></div>'+pwPanel();
+ if(!shots){h+='<div class="sb-empty">'+b.empty+'</div>';$('view').innerHTML=h;bindPw();$('split').onclick=doSplit;return}
  h+='<div id="shotsBox">';var last=-1,open=false;
  shots.forEach(function(s,i){
   if(s.sc!==last){if(open)h+='</div>';h+='<div class="scn">'+SC[s.sc]+'</div><div class="shots">';open=true;last=s.sc}
@@ -471,7 +471,7 @@ function renderBoard(){normPrompts();
    '<div><label>'+b.prompt+(L==='th'?' · ใส่อัตราส่วนภาพให้อัตโนมัติ':' · aspect ratio added automatically')+'</label><textarea data-f="p">'+esc(s.p)+'</textarea></div><div class="shot-act"><button class="btn sm gem" data-g="1">✦ '+b.gem+'</button><button class="btn sm" data-u="1">⬆ '+b.upl+'</button>'+(s.img?'<button class="btn sm" data-x="1">✕ '+b.rmv+'</button>':'<button class="btn sm" data-r="1">↻ '+b.regen+'</button>')+'<input type="file" accept="image/*" hidden></div></div>';
  });
  if(open)h+='</div>';h+='</div><p class="hint">'+b.hint+'</p>'+logHtml();
- $('view').innerHTML=h;$('split').onclick=doSplit;
+ $('view').innerHTML=h;bindPw();$('split').onclick=doSplit;
  $('view').querySelectorAll('.shot').forEach(function(c){
   var i=+c.dataset.i;
   c.ondragstart=function(e){dragI=i;c.classList.add('drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i))}catch(x){}};
@@ -553,7 +553,7 @@ function slot(ch,i,c){
 }
 function shrink(f,max,cb){var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.85))};im.src=rd.result};rd.readAsDataURL(f)}
 function renderChars(){
- var c=TC[L],ch=chars[cs],h='<div class="sb-top"><h2>'+c.head+' · '+chars.length+'</h2></div><div class="cw"><div class="clist">';
+ var c=TC[L],ch=chars[cs],h='<div class="sb-top"><h2>'+c.head+' · '+chars.length+'</h2></div>'+pwPanel()+'<div class="cw"><div class="clist">';
  chars.forEach(function(x,i){h+='<button class="cbtn'+(i===cs?' on':'')+'" data-c="'+i+'"><span class="av">'+(x.img?'<img alt="" src="'+(x.sheet||DEMO)+'">':esc(x.n.charAt(0)))+'</span><span><b>'+esc(x.n)+'</b><small>'+esc(x.role)+(x.lock?' · 🔒':'')+'</small></span></button>'});
  h+='<button class="btn" id="addC">'+c.add+'</button></div><div>';
  h+='<div class="panel"><h3>'+c.look+'</h3><div class="row3"><div><label>'+c.name+'</label><input type="text" data-f="n" value="'+esc(ch.n)+'"></div><div><label>'+c.age+'</label><input type="text" data-f="age" value="'+esc(ch.age)+'"></div><div><label>'+c.role+'</label><input type="text" data-f="role" value="'+esc(ch.role)+'"></div></div>'+
@@ -568,7 +568,7 @@ function renderChars(){
  h+='<div class="panel"><h3>'+c.voice+'</h3><div class="row2"><div><label>'+c.vsel+'</label>'+voiceSel(ch,c)+'</div>'+
   '<div><label>'+c.emo+'</label><select id="eC">'+c.emos.map(function(v,i){return'<option value="'+i+'"'+(i===ch.emo?' selected':'')+'>'+v+'</option>'}).join('')+'</select></div></div>'+
   '<label for="sC">'+c.spd+'</label><input type="range" id="sC" min="0" max="100" value="'+ch.spd+'"><p style="margin:12px 0 0"><button class="btn" id="playC">'+c.play+'</button></p></div></div></div>';
- $('view').innerHTML=h;
+ $('view').innerHTML=h;bindPw();
  $('view').querySelectorAll('.cbtn').forEach(function(b){b.onclick=function(){cs=+b.dataset.c;renderChars()}});
  $('addC').onclick=function(){chars.push({n:c.newN,age:'',role:'',hair:'',outfit:'',trait:'',desc:'',refs:[],img:false,demo:false,lock:false,voice:0,emo:0,spd:50,used:[]});cs=chars.length-1;renderChars();touchSave()};
  $('view').querySelectorAll('[data-f]').forEach(function(e){e.oninput=function(){ch[e.dataset.f]=e.value;if(e.dataset.f==='n'||e.dataset.f==='role'){var b=$('view').querySelectorAll('.cbtn')[cs];b.querySelector('b').textContent=ch.n;b.querySelector('small').textContent=ch.role+(ch.lock?' · 🔒':'')}touchSave()}});
@@ -610,7 +610,7 @@ var TV={
   noProd:'ไม่วางสินค้า',prodSel:'สินค้าในช็อตนี้',render:'▶ เรนเดอร์',more:'+ เทคใหม่',takes:'เทค',dub:'พากย์',
   st:{idle:'รอเรนเดอร์',rend:'กำลังเรนเดอร์',done:'เสร็จแล้ว'},mock:'ตัวอย่างจำลอง · ยังไม่ได้สร้างวิดีโอจริง',
   hint:'คลิปในต้นแบบเป็นการขยับภาพนิ่งเพื่อแสดงรูปแบบการใช้งาน ของจริงจะได้คลิปจากโมเดลวิดีโอ · สินค้าที่วางเป็นภาพตัวอย่างซ้อนบนเฟรม',
-  rdone:'เรนเดอร์ช็อตเสร็จแล้ว',pOk:'วางสินค้าในช็อตแล้ว',needPw:'ใส่รหัสผ่านเข้าใช้ก่อน (ช่องด้านบน)',adm:'โหมดแอดมิน: สร้างได้โดยไม่หักเครดิต ระบบบันทึกต้นทุน API ไว้ในหน้าแอดมิน',rp:'แจ้งหน้าตัวละครเพี้ยน',rpOk:'รับเรื่องแล้ว: เรนเดอร์ช็อตนี้ใหม่ได้ฟรี 1 รอบ',rpUsed:'ช็อตนี้ใช้สิทธิ์ทำใหม่ฟรีไปแล้ว',live:'โหมดจริง · เชื่อมกับ Gemini แล้ว',pwPh:'รหัสผ่านเข้าใช้',pwOk:'บันทึกรหัสผ่าน',pwNote:'ทุกเทคคิดเงินจากบัญชี Gemini ของเจ้าของเว็บ · วิดีโอที่ได้ยังไม่ถูกบันทึกถาวร ดาวน์โหลดเก็บเองจากตัวเล่น',notReady:'เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ (GEMINI_API_KEY / APP_PASSWORD)',aspNote:'โมเดลรองรับเฉพาะ 16:9 และ 9:16 · สัดส่วนอื่นจะใช้ค่าเริ่มต้น'},
+  rdone:'เรนเดอร์ช็อตเสร็จแล้ว',pOk:'วางสินค้าในช็อตแล้ว',needPw:'ต้องใส่รหัสผ่านเข้าใช้ก่อน (ช่องรหัสผ่านอยู่ด้านบนของหน้านี้) หรือเข้าจากหน้าแอดมิน',adm:'โหมดแอดมิน: สร้างได้โดยไม่หักเครดิต ระบบบันทึกต้นทุน API ไว้ในหน้าแอดมิน',rp:'แจ้งหน้าตัวละครเพี้ยน',rpOk:'รับเรื่องแล้ว: เรนเดอร์ช็อตนี้ใหม่ได้ฟรี 1 รอบ',rpUsed:'ช็อตนี้ใช้สิทธิ์ทำใหม่ฟรีไปแล้ว',live:'โหมดจริง · เชื่อมกับ Gemini แล้ว',pwPh:'รหัสผ่านเข้าใช้',pwOk:'บันทึกรหัสผ่าน',pwNote:'ทุกเทคคิดเงินจากบัญชี Gemini ของเจ้าของเว็บ · วิดีโอที่ได้ยังไม่ถูกบันทึกถาวร ดาวน์โหลดเก็บเองจากตัวเล่น',notReady:'เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ (GEMINI_API_KEY / APP_PASSWORD)',aspNote:'โมเดลรองรับเฉพาะ 16:9 และ 9:16 · สัดส่วนอื่นจะใช้ค่าเริ่มต้น'},
  en:{head:'Video generation',all:'▶ Render all shots',look:'Film look',looks:['No look','35mm film','Noir B&W','Vintage sepia'],
   lip:'Lip-sync to dubbing',lipT:'On · mouths follow the dialogue',lipF:'Off',
   prods:'Products in the film',prodAdd:'+ Upload product',prodN:'Sample product',aiSug:'✦ Let AI suggest placement shots',aiing:'AI is reading the script and shots…',aiDone:'AI suggested 2 shots',
@@ -647,6 +647,15 @@ function loadVoices(cb){
  fetch('/api/voices',{method:'POST',headers:authH(),body:'{}'}).then(function(r){return r.json().catch(function(){return{error:'HTTP '+r.status}}).then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})
  .then(function(j){VOICES=j.voices||[];VLOAD=2;logCall('รายชื่อเสียง ElevenLabs',true,'พบ '+VOICES.length+' เสียง');if(cb)cb()}).catch(function(e){VLOAD=0;failCall('รายชื่อเสียง ElevenLabs',e)});
 }
+function dlOf(s){return s.dl===false?null:s.dl?[s.dl.c,s.dl.t]:DL[s.d]}
+var DLBUSY=false;
+function genDialogue(done){
+ if(DLBUSY)return;DLBUSY=true;
+ var body={title:($('projName')?$('projName').textContent:''),shots:shots.map(function(s){return s.d}),chars:chars.map(function(x){return{n:x.n,desc:x.desc||''}})};
+ fetch('/api/text',{method:'POST',headers:authH(),body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return{error:'HTTP '+r.status}}).then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})
+ .then(function(j){DLBUSY=false;shots.forEach(function(s){s.dl=false;s.dubUrl=null});(j.lines||[]).forEach(function(l){shots[l.i].dl={c:l.c,t:l.t}});logCall('Gemini เขียนบทพูด',true,'ได้ '+(j.lines||[]).length+' บรรทัด · โมเดล '+j.model);done();touchSave()})
+ .catch(function(e){DLBUSY=false;failCall('Gemini เขียนบทพูด',e);done()});
+}
 function genVoice(o,ok,er){
  fetch('/api/voice',{method:'POST',headers:authH(),body:JSON.stringify(o)}).then(function(r){if(r.ok)return r.blob();return r.json().then(function(j){var e=new Error(j.error||('HTTP '+r.status));e.code=r.status;throw e},function(){var e=new Error('HTTP '+r.status);e.code=r.status;throw e})}).then(function(b){ok(URL.createObjectURL(b))}).catch(er);
 }
@@ -655,6 +664,8 @@ function voiceSel(ch,c){
  return'<select id="vC"><option value="">— เลือกเสียงจริง —</option>'+VOICES.map(function(v){return'<option value="'+esc(v.id)+'"'+(v.id===ch.vid?' selected':'')+'>'+esc(v.name)+(v.cat?' · '+esc(v.cat):'')+'</option>'}).join('')+'</select>';
 }
 function speedOf(ch){return 0.7+(ch.spd/100)*0.5}
+function pwPanel(){if(!API.on||isAdmin())return'';return'<div class="panel" id="pwPanel"><h3 style="font-size:15px">รหัสผ่านเข้าใช้</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="pw2" type="password" autocomplete="off" placeholder="รหัสผ่านเข้าใช้ (APP_PASSWORD)" value="'+esc(apiPass())+'" style="flex:1;min-width:160px"><button class="btn sm" id="pwB2">บันทึก</button></div><p class="hint" style="margin:8px 0 0">ทุกครั้งที่สร้างภาพ วิดีโอ หรือเสียง จะคิดเงินจากบัญชีของเจ้าของเว็บ จึงต้องใส่รหัส · เจ้าของเว็บไม่ต้องใส่ ให้เข้าสตูดิโอจากปุ่ม "เข้าสตูดิโอ (โหมดแอดมิน)" ในหน้าแอดมิน</p></div>'}
+function bindPw(){var b=document.getElementById('pwB2');if(b)b.onclick=function(){try{sessionStorage.setItem('rl_pass',document.getElementById('pw2').value)}catch(e){}toast('✓ บันทึกรหัสผ่านแล้ว')}}
 function logCall(what,ok,msg){CALLS.unshift({t:new Date(),what:what,ok:ok,msg:msg});if(CALLS.length>8)CALLS.pop();paintLog();paintBadge()}
 function failCall(what,e){if(e&&e.code===401){try{sessionStorage.removeItem('rl_pass')}catch(x){}}logCall(what,false,(e&&e.message)||String(e));toast((e&&e.message)||'error')}
 function paintBadge(){var b=document.getElementById('modeBadge');if(!b)return;
@@ -684,6 +695,7 @@ function startR(i){var s=shots[i];if(s.st==='rend')return;if(API.on)return realR
 function renderVideo(){
  if(!shots){shots=seedShots();normPrompts()}
  var v=TV[L],c=TC[L],h='<div class="sb-top"><h2>'+v.head+' · '+shots.length+' '+TB[L].total+'</h2><button class="btn gold" id="vAll">'+v.all+'</button></div>';
+ if(API.on)h+='<div class="panel"><h3>✦ บทพูด</h3><p class="hint" style="margin:0 0 8px">ให้ Gemini เขียนบทพูดภาษาไทยจากคำอธิบายแต่ละช็อต แล้วกด “พากย์จริง” ให้ ElevenLabs อ่านออกเสียง (แก้ข้อความเองได้ในช่องของแต่ละช็อต)</p><button class="btn sm gem" id="gDl"'+(DLBUSY?' disabled':'')+'>'+(DLBUSY?'กำลังเขียนบท…':'✦ ให้ Gemini เขียนบทพูด')+'</button></div>';
  if(API.on&&isAdmin()){h+='<div class="panel"><h3>'+v.live+' · ADMIN</h3><p class="hint" style="margin:0">'+v.adm+'</p></div>'}
  if(API.on&&!isAdmin()){h+='<div class="panel"><h3>'+v.live+'</h3>'+(API.ready?'<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="pw" type="password" placeholder="'+v.pwPh+'" value="'+esc(apiPass())+'" style="flex:1;min-width:160px"><button class="btn sm" id="pwB">'+v.pwOk+'</button></div>':'<p style="color:var(--red)">'+v.notReady+'</p>')+'<p class="hint" style="margin:8px 0 0">'+v.pwNote+(ARAPI[arI]?'':' · '+v.aspNote)+'</p></div>'}
  h+='<div class="panel"><h3>'+v.look+'</h3><div class="chips">'+v.looks.map(function(x,i){return'<button class="chip'+(VS.look===i?' on':'')+'" data-lk="'+i+'">'+x+'</button>'}).join('')+'</div>'+
@@ -693,12 +705,12 @@ function renderVideo(){
   '<p style="margin:12px 0 0"><button class="btn" id="aiP">'+(VS.ai?v.aiing:v.aiSug)+'</button></p></div>';
  h+='<div class="shots">';
  shots.forEach(function(s,i){
-  var dl=DL[s.d],ch=dl?chars.filter(function(x){return x.n===dl[0]})[0]:null,pr=(s.prod!=null&&s.prod>=0)?VS.prods[s.prod]:null,st=s.st||'idle',k=(s.sel||0)%4;
+  var dl=dlOf(s),ch=dl?chars.filter(function(x){return x.n===dl[0]})[0]:null,pr=(s.prod!=null&&s.prod>=0)?VS.prods[s.prod]:null,st=s.st||'idle',k=(s.sel||0)%4;
   var rv=(st==='done'&&s.vids&&s.vids[k])?s.vids[k]:null,vis=rv?'<div class="vwrap"><video controls loop playsinline preload="metadata" src="'+rv+'" style="width:100%;height:100%;object-fit:cover"></video></div>':st==='done'?'<div class="vwrap vig" style="filter:'+LOOKF[VS.look]+'"><img class="k'+k+'" alt="" style="transform-origin:'+['50% 30%','30% 60%','70% 40%','50% 70%'][i%4]+'" src="'+DEMO+'"></div>':'<div class="vwrap" style="opacity:.55;filter:'+LOOKF[VS.look]+'">'+sketchOf(s)+'</div>';
   var ov=(pr&&st==='done'?'<img class="pov" alt="" src="'+pr.img+'">':'')+(st==='rend'?'<div class="vstate"><span><span data-pt="'+i+'">'+Math.round(s.pct)+'%</span> · '+v.st.rend+'</span><div class="pbar"><i data-pg="'+i+'" style="width:'+Math.round(s.pct)+'%"></i></div></div>':'')+(st==='done'&&!rv?'<span class="mock">'+v.mock+'</span>':'');
   h+='<div class="shot" data-v="'+i+'"><div class="shot-h"><b>'+(i+1)+'</b><small style="color:var(--muted)">'+SC[s.sc].split(' · ')[0]+'</small><span class="sp"></span><span class="pill'+(st==='rend'?' r':st==='done'?' d':'')+'">'+v.st[st]+'</span></div>'+
    '<div class="sketch">'+vis+ov+'</div><p>'+esc(s.d)+'</p>';
-  if(dl)h+='<div class="dlg"><b>'+v.dub+' · '+esc(dl[0])+(ch?' · '+c.voices[ch.voice]:'')+(VS.lip?' · 👄':'')+'</b>'+esc(dl[1])+(API.on?'<div style="margin-top:6px"><button class="btn sm" data-dub="'+i+'">🔊 พากย์จริง (ElevenLabs)</button> '+(s.dubUrl?'<audio controls src="'+s.dubUrl+'" style="vertical-align:middle;max-width:100%"></audio>':'')+'</div>':'')+'</div>';
+  if(dl)h+='<div class="dlg"><b>'+v.dub+' · '+esc(dl[0])+(ch?' · '+c.voices[ch.voice]:'')+(VS.lip?' · 👄':'')+'</b>'+(API.on?'<input data-dt="'+i+'" value="'+esc(dl[1])+'" style="width:100%;margin-top:4px">':esc(dl[1]))+(API.on?'<div style="margin-top:6px"><button class="btn sm" data-dub="'+i+'">🔊 พากย์จริง (ElevenLabs)</button> '+(s.dubUrl?'<audio controls src="'+s.dubUrl+'" style="vertical-align:middle;max-width:100%"></audio>':'')+'</div>':'')+'</div>';
   if(s.sug&&s.prod!==s.sug.p)h+='<div class="sug"><span>✦ '+esc(s.sug.why)+'</span><span><button class="btn sm gem" data-su="'+i+'">'+v.use+'</button> <button class="btn sm" data-sd="'+i+'">'+v.dis+'</button></span></div>';
   h+='<div><label>'+v.prodSel+'</label><select data-ps="'+i+'"><option value="-1">'+v.noProd+'</option>'+VS.prods.map(function(p,j){return'<option value="'+j+'"'+(s.prod===j?' selected':'')+'>'+esc(p.n)+'</option>'}).join('')+'</select></div>';
   h+='<div class="takes">';
@@ -710,6 +722,8 @@ function renderVideo(){
  $('vAll').onclick=function(){shots.forEach(function(s,i){if((s.st||'idle')==='idle')setTimeout(function(){if(S.view!=='video')return;startR(i);if(S.view==='video')renderVideo()},i*350)})};
  $('view').querySelectorAll('[data-lk]').forEach(function(b){b.onclick=function(){VS.look=+b.dataset.lk;renderVideo();touchSave()}});
  var pwB=$('pwB');if(pwB)pwB.onclick=function(){try{sessionStorage.setItem('rl_pass',$('pw').value)}catch(e){}toast('✓')};
+ var gd=$('gDl');if(gd)gd.onclick=function(){if(!apiPass()&&!isAdmin()){toast(TV[L].needPw);return}if(!chars.length){toast('สร้างตัวละครก่อน');return}gd.disabled=true;gd.textContent='กำลังเขียนบท…';genDialogue(function(){if(S.view==='video')renderVideo()})};
+ $('view').querySelectorAll('[data-dt]').forEach(function(inp){inp.onchange=function(){var s=shots[+inp.dataset.dt],d=dlOf(s);if(!d)return;var t=inp.value.trim().slice(0,120);if(!t){inp.value=d[1];return}s.dl={c:d[0],t:t};s.dubUrl=null;touchSave()}});
  $('lipC').onchange=function(e){VS.lip=e.target.checked;renderVideo();touchSave()};
  var pa=$('pAdd');if(pa){pa.onclick=function(){$('pFile').click()};$('pFile').onchange=function(e){var f=e.target.files&&e.target.files[0];if(!f)return;shrink(f,400,function(d){VS.prods.push({n:f.name.replace(/\.[^.]+$/,'').slice(0,14),img:d});renderVideo();touchSave()})}}
  $('aiP').onclick=function(){
@@ -722,7 +736,7 @@ function renderVideo(){
  $('view').querySelectorAll('[data-ps]').forEach(function(sel){sel.onchange=function(){shots[+sel.dataset.ps].prod=+sel.value;renderVideo();touchSave()}});
  $('view').querySelectorAll('[data-tk]').forEach(function(b){b.onclick=function(){shots[+b.dataset.tk].sel=+b.dataset.t;renderVideo()}});
  $('view').querySelectorAll('[data-dub]').forEach(function(b){b.onclick=function(){
-  var i=+b.dataset.dub,s=shots[i],dl=DL[s.d];if(!dl)return;
+  var i=+b.dataset.dub,s=shots[i],dl=dlOf(s);if(!dl)return;
   if(!apiPass()&&!isAdmin()){toast(v.needPw);return}
   var ch=chars.filter(function(x){return x.n===dl[0]})[0];
   if(!ch||!ch.vid){toast('เลือกเสียงจริงของ '+dl[0]+' ในขั้นตัวละครก่อน');return}
@@ -759,7 +773,7 @@ function seedTL(){
  var t=0;ES.vid=[];ES.dub=[];
  shots.forEach(function(s,i){
   var len=[5,4,3,3][s.sz]||4,c={id:ES.nid++,i:i,start:t,len:len};ES.vid.push(c);
-  var dl=DL[s.d];if(dl)ES.dub.push({id:ES.nid++,link:c.id,off:.6,start:r1(t+.6),len:Math.min(len-.8,2.8),who:dl[0],th:dl[1],en:DLEN[dl[1]]||dl[1]});
+  var dl=dlOf(s);if(dl)ES.dub.push({id:ES.nid++,link:c.id,off:.6,start:r1(t+.6),len:Math.min(len-.8,2.8),who:dl[0],th:dl[1],en:DLEN[dl[1]]||dl[1]});
   t+=len;
  });
 }
@@ -819,7 +833,7 @@ function EBold(){
  var segs=[],t=0;
  shots.forEach(function(s,i){var len=[5,4,3,3][s.sz]||4;segs.push({i:i,start:t,len:len});t+=len});
  var total=t,dubs=[];
- segs.forEach(function(g){var dl=DL[shots[g.i].d];if(dl)dubs.push({start:g.start+.6,len:Math.min(g.len-.8,2.8),who:dl[0],th:dl[1],en:DLEN[dl[1]]||dl[1]})});
+ segs.forEach(function(g){var dl=dlOf(shots[g.i]);if(dl)dubs.push({start:g.start+.6,len:Math.min(g.len-.8,2.8),who:dl[0],th:dl[1],en:DLEN[dl[1]]||dl[1]})});
  return{segs:segs,total:total,dubs:dubs,end:total+(ES.credits.on?5:0)}
 }
 function fmt(t){var m=Math.floor(t/60),s=Math.floor(t%60);return(m<10?'0':'')+m+':'+(s<10?'0':'')+s}
