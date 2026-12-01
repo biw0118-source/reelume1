@@ -15,9 +15,13 @@ module.exports = async (req, res) => {
     if (b.action === 'status') {
       const keys = {};
       for (const n of NAMES) { const k = await getKey(n); keys[n] = { set: !!k.value, last4: last4(k.value), source: k.source }; }
-      const out = { db: dbOn(), keys, rate: await getRate(), usage: { count: 0, usd: 0, by: {} }, recent: [] };
+      const out = { db: dbOn(), keys, rate: await getRate(), imgrate: 0, voicerate: 0, elevenModel: process.env.ELEVEN_MODEL || 'eleven_v3', imgModel: process.env.IMAGE_MODEL || 'gemini-3.1-flash-image', usage: { count: 0, imgs: 0, voices: 0, usd: 0, by: {} }, recent: [] };
       if (dbOn()) {
         out.usage.count = Number(await rcmd('GET', 'usage:count')) || 0;
+        out.usage.imgs = Number(await rcmd('GET', 'usage:imgs')) || 0;
+        out.imgrate = Number(await rcmd('GET', 'cfg:imgrate')) || 0;
+        out.voicerate = Number(await rcmd('GET', 'cfg:voicerate')) || 0;
+        out.usage.voices = Number(await rcmd('GET', 'usage:voices')) || 0;
         out.usage.usd = Number(await rcmd('GET', 'usage:usd')) || 0;
         const by = (await rcmd('HGETALL', 'usage:by')) || [];
         for (let i = 0; i + 1 < by.length; i += 2) out.usage.by[by[i]] = Number(by[i + 1]);
@@ -51,6 +55,20 @@ module.exports = async (req, res) => {
       const n = Number(b.usd);
       if (!(n > 0 && n < 5)) return res.status(400).json({ error: 'ตัวเลขไม่ถูกต้อง' });
       await rcmd('SET', 'cfg:rate', n);
+      return res.json({ ok: true });
+    }
+
+    if (b.action === 'setimgrate') {
+      const n = Number(b.usd);
+      if (!(n >= 0 && n < 5)) return res.status(400).json({ error: 'ตัวเลขไม่ถูกต้อง' });
+      await rcmd('SET', 'cfg:imgrate', n);
+      return res.json({ ok: true });
+    }
+
+    if (b.action === 'setvoicerate') {
+      const n = Number(b.usd);
+      if (!(n >= 0 && n < 5)) return res.status(400).json({ error: 'ตัวเลขไม่ถูกต้อง' });
+      await rcmd('SET', 'cfg:voicerate', n);
       return res.json({ ok: true });
     }
 

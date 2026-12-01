@@ -74,7 +74,9 @@ th{color:var(--muted);font-weight:500}
     <h2>ต้นทุน API ที่ใช้ไป (ประมาณการ)</h2>
     <div class="stats" id="stats"></div>
     <div class="row" style="margin-top:12px"><label style="margin:0">ราคาต่อวินาที (USD, 720p)</label><input id="rate" type="number" step="0.001" min="0.001" style="max-width:130px;flex:0 0 130px"><button class="btn sm" id="rateB">บันทึก</button></div>
-    <p class="hint">ตัวเลขคือความยาวคลิปจริงที่วัดจากไฟล์ คูณราคาต่อวินาทีที่ตั้งไว้ ไม่ใช่ยอดบิลจริงของ Google ต้องเทียบกับบิลที่ Google เองเสมอ ค่าเริ่มต้น 0.10 มาจากเว็บรวบรวมราคาภายนอก ควรตรวจกับหน้าราคาทางการ</p>
+    <div class="row" style="margin-top:8px"><label style="margin:0">ราคาต่อภาพ (USD)</label><input id="irate" type="number" step="0.001" min="0" style="max-width:130px;flex:0 0 130px"><button class="btn sm" id="irateB">บันทึก</button><span class="hint" id="imodel" style="margin:0"></span></div>
+    <div class="row" style="margin-top:8px"><label style="margin:0">ราคาเสียงต่อ 1,000 ตัวอักษร (USD)</label><input id="vrate" type="number" step="0.001" min="0" style="max-width:130px;flex:0 0 130px"><button class="btn sm" id="vrateB">บันทึก</button><span class="hint" id="vmodel" style="margin:0"></span></div>
+    <p class="hint">ราคาต่อภาพยังเป็น 0 จนกว่าคุณจะใส่เอง (ผมยังไม่ได้ตรวจราคาภาพทางการ ดูที่หน้าราคาของ Google แล้วใส่ให้ตรง) ตัวเลขต้นทุนวิดีโอคือความยาวคลิปจริงที่วัดจากไฟล์ คูณราคาต่อวินาทีที่ตั้งไว้ ไม่ใช่ยอดบิลจริงของ Google ต้องเทียบกับบิลที่ Google เองเสมอ ค่าเริ่มต้น 0.10 มาจากเว็บรวบรวมราคาภายนอก ควรตรวจกับหน้าราคาทางการ</p>
     <div class="tw" style="margin-top:10px"><table><thead><tr><th>เวลา</th><th>ใคร</th><th>ช็อต</th><th>ความละเอียด</th><th>ยาว (วิ)</th><th>ต้นทุน (USD)</th><th>ใช้เวลา (วิ)</th><th>ขนาด (KB)</th></tr></thead><tbody id="rec"></tbody></table></div>
   </div>
 
@@ -116,7 +118,7 @@ function drawKeys(){
   $('dbw').hidden=ST.db;
   $('keys').innerHTML=['gemini','elevenlabs'].map(function(n){
     var k=ST.keys[n];
-    return '<label>'+KN[n]+' <span class="pill '+(k.set?'ok':'no')+'">'+(k.set?'ตั้งแล้ว '+esc(k.last4)+' · มาจาก '+(k.source==='admin'?'หน้านี้':'Vercel'):'ยังไม่ตั้ง')+'</span></label><div class="row"><input type="password" autocomplete="off" data-k="'+n+'" placeholder="วางคีย์ใหม่ที่นี่"><button class="btn sm" data-sv="'+n+'">บันทึก</button>'+(n==='gemini'?'<button class="btn sm" data-ts="gemini">ทดสอบคีย์</button>':'')+'</div>'+(n==='elevenlabs'?'<p class="hint">ElevenLabs: ตอนนี้บันทึกคีย์ไว้ล่วงหน้าได้ ฟังก์ชันพากย์และซับยังไม่ได้เชื่อมต่อ</p>':'');
+    return '<label>'+KN[n]+' <span class="pill '+(k.set?'ok':'no')+'">'+(k.set?'ตั้งแล้ว '+esc(k.last4)+' · มาจาก '+(k.source==='admin'?'หน้านี้':'Vercel'):'ยังไม่ตั้ง')+'</span></label><div class="row"><input type="password" autocomplete="off" data-k="'+n+'" placeholder="วางคีย์ใหม่ที่นี่"><button class="btn sm" data-sv="'+n+'">บันทึก</button>'+(n==='gemini'?'<button class="btn sm" data-ts="gemini">ทดสอบคีย์</button>':'')+'</div>'+(n==='elevenlabs'?'<p class="hint">ElevenLabs: ใช้ทำเสียงพากย์จากบทพูด (ซับ/ถอดเสียงยังไม่ได้เชื่อมต่อ)</p>':'');
   }).join('');
   document.querySelectorAll('[data-sv]').forEach(function(b){b.onclick=function(){var n=b.dataset.sv,inp=document.querySelector('[data-k="'+n+'"]');api({action:'setkey',name:n,value:inp.value}).then(function(r){inp.value='';msg(r.removed?'ลบคีย์ที่บันทึกไว้แล้ว':'บันทึกแล้ว '+r.last4);load()}).catch(function(e){msg(e.message)})}});
   document.querySelectorAll('[data-ts]').forEach(function(b){b.onclick=function(){api({action:'testkey',name:'gemini'}).then(function(r){msg(r.ok?'คีย์ใช้ได้ (ตรวจรายชื่อโมเดล ไม่เสียเงิน) · การสร้างวิดีโอยังต้องเปิด Billing':'คีย์ไม่ผ่าน HTTP '+r.status)}).catch(function(e){msg(e.message)})}});
@@ -124,10 +126,12 @@ function drawKeys(){
 function usd(n){return '$'+(+n||0).toFixed(2)}
 function drawStats(){
   var u=ST.usage,by=u.by||{};
-  $('stats').innerHTML='<div class="stat"><b>'+u.count+'</b><small>คลิปที่สร้างทั้งหมด</small></div><div class="stat"><b>'+usd(u.usd)+'</b><small>ต้นทุนรวมโดยประมาณ</small></div><div class="stat"><b>'+usd(by.admin)+'</b><small>จากแอดมิน (ไม่หักเครดิต)</small></div><div class="stat"><b>'+usd(by.member)+'</b><small>จากผู้ใช้ทั่วไป</small></div>';
-  $('rate').value=ST.rate;
-  $('rec').innerHTML=(ST.recent||[]).map(function(r){return'<tr><td>'+esc(new Date(r.t).toLocaleString('th-TH'))+'</td><td>'+esc(r.who)+'</td><td>'+r.shot+'</td><td>'+esc(r.res)+' '+esc(r.ar)+'</td><td>'+r.sec+'</td><td>'+r.usd+'</td><td>'+Math.round(r.ms/1000)+'</td><td>'+r.kb+'</td></tr>'}).join('')||'<tr><td colspan="8" style="color:var(--muted)">ยังไม่มีรายการ'+(ST.db?'':' (ยังไม่ได้เชื่อมฐานข้อมูล)')+'</td></tr>';
+  $('stats').innerHTML='<div class="stat"><b>'+u.count+'</b><small>คลิปวิดีโอที่สร้าง</small></div><div class="stat"><b>'+(u.imgs||0)+'</b><small>ภาพที่สร้าง</small></div><div class="stat"><b>'+(u.voices||0)+'</b><small>เสียงพากย์ที่สร้าง</small></div><div class="stat"><b>'+usd(u.usd)+'</b><small>ต้นทุนรวมโดยประมาณ</small></div><div class="stat"><b>'+usd(by.admin)+'</b><small>จากแอดมิน (ไม่หักเครดิต)</small></div><div class="stat"><b>'+usd(by.member)+'</b><small>จากผู้ใช้ทั่วไป</small></div>';
+  $('rate').value=ST.rate;$('irate').value=ST.imgrate;$('imodel').textContent='โมเดลภาพ: '+ST.imgModel;$('vrate').value=ST.voicerate;$('vmodel').textContent='โมเดลเสียง: '+ST.elevenModel;
+  $('rec').innerHTML=(ST.recent||[]).map(function(r){return'<tr><td>'+esc(new Date(r.t).toLocaleString('th-TH'))+'</td><td>'+esc(r.who)+'</td><td>'+r.shot+'</td><td>'+esc(r.res)+' '+esc(r.ar)+'</td><td>'+(r.type==='image'?'ภาพ':r.type==='voice'?'เสียง':r.sec)+'</td><td>'+r.usd+'</td><td>'+Math.round(r.ms/1000)+'</td><td>'+r.kb+'</td></tr>'}).join('')||'<tr><td colspan="8" style="color:var(--muted)">ยังไม่มีรายการ'+(ST.db?'':' (ยังไม่ได้เชื่อมฐานข้อมูล)')+'</td></tr>';
 }
+$('vrateB').onclick=function(){api({action:'setvoicerate',usd:$('vrate').value}).then(function(){msg('บันทึกราคาเสียงแล้ว');load()}).catch(function(e){msg(e.message)})};
+$('irateB').onclick=function(){api({action:'setimgrate',usd:$('irate').value}).then(function(){msg('บันทึกราคาภาพแล้ว');load()}).catch(function(e){msg(e.message)})};
 $('rateB').onclick=function(){api({action:'setrate',usd:$('rate').value}).then(function(){msg('บันทึกราคาแล้ว');load()}).catch(function(e){msg(e.message)})};
 
 function drawShow(){
